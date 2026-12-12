@@ -67,6 +67,8 @@ if [ -z "$nk_secret" ]; then	# YubiKey
 		alternate_response=$(echo "$challenge" | cut -c1-126 | xxd -r -ps |
 		       	openssl dgst -sha1 -macopt hexkey:"$key" -mac HMAC -r | cut -f1 -d ' ')
 
+		# openssl prints nothing if the key is empty or not valid hex
+		[ -n "$correct_response" ] || exit 1
 		test "x$correct_response" = "x$response" -o "x$alternate_response" = "x$response"
 		exit $?
 	fi
@@ -85,6 +87,8 @@ else				# NitroKey3
 	key=$(printf '%s' "${nk_secret}" | tr '[:lower:]' '[:upper:]' | sed -e 's/ //g' | base32 -d | hexdump -ve '/1 "%02X"')
 	hmac=$(printf "%016X" "$counter" | xxd -r -ps | 
 		openssl dgst -sha256 -mac HMAC -macopt hexkey:"$key" | sed -e 's/^.* //')
+	# same for an empty or invalid secret
+	[ "${#hmac}" -eq 64 ] || exit 1
 	otp=$(printf "%08d" "$(( ( (0x${hmac:$((2 * 0x${hmac: -1})):8}) & 0x7FFFFFFF) % (10**8) ))" )
 	cmd="sh -c '/home/user/.local/bin/nitropy nk3 secrets get loginxs || nitropy nk3 secrets get loginxs'"
 	response=$(qvm-run -u root -a --nogui -p "$vm" "$cmd" | tail -n1 | tr -d "\n")
