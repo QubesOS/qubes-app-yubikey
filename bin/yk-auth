@@ -34,7 +34,7 @@ fi
 if [ -n "$pass_hash" ]; then
 	# older PAM appends \0 at the end
 	hash=$(tr -d '\0' | openssl dgst -sha1 -r | cut -f1 -d ' ')
-	if [ "x$pass_hash" != "x$hash" ]; then
+	if [ "$pass_hash" != "$hash" ]; then
         	exit 1
 	fi
 fi
